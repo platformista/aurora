@@ -45,8 +45,8 @@ Da fare con calma, non davanti al cliente.
    `resources:get`; vedi ASSUMPTIONS.md.
 5. **Prova generale delle scene 5 e 6** su `main`: lanciare un calcolo provvigioni
    e annotare la durata a 0,5 CPU. Questo è il numero da battere in scena.
-6. **Protezione**: `upsun httpaccess -e main --auth demo:<password>`. Ricordarsi
-   di passare le credenziali a k6 (scena 4).
+6. **Accesso**: nessuna autenticazione HTTP (scelta voluta). Il sito, `/admin` e
+   `/horizon` sono aperti a chi ha il link: non diffondere l'URL oltre la sessione.
 7. **Upsun Dispatch** (scena 3). Una tantum, dalla console di Upsun Dispatch:
    - accedere, creare un'organizzazione;
    - **Settings → GitHub**: installare la GitHub App di Upsun Dispatch su
@@ -262,7 +262,7 @@ ordinano tutte insieme.
 
 ```bash
 upsun resources:get -e main
-k6 run -e BASE_URL="https://demo:<password>@${URL#https://}" -e PEAK_RPS=40 -e HOLD=3m load/k6/peak-evening.js
+k6 run -e BASE_URL="${URL%/}" -e PEAK_RPS=40 -e HOLD=3m load/k6/peak-evening.js
 ```
 
 (se `LOAD_TEST_TOKEN` è impostato, aggiungere `-e TOKEN=<token>`)
@@ -356,7 +356,7 @@ riquadro diventa rosso.
 **Passo 2:** generare ordini, a mano da `/ordini/nuovo` o con un piccolo carico:
 
 ```bash
-k6 run -e BASE_URL="https://demo:<password>@${URL#https://}" -e PEAK_RPS=5 -e RAMP=10s -e HOLD=50s load/k6/peak-evening.js
+k6 run -e BASE_URL="${URL%/}" -e PEAK_RPS=5 -e RAMP=10s -e HOLD=50s load/k6/peak-evening.js
 ```
 
 **Cosa vede il pubblico:**
@@ -436,7 +436,7 @@ Mostrare anche, nella console, la pagina dell'ambiente: risorse, metriche, attiv
 | L'ambiente PR non è pronto | Proseguire con la scena 4 e tornare alla 3 alla fine |
 | La run di Dispatch è fallita o il codice non convince | Preparare la stessa PR a mano dal branch `feature/cofanetto-viso`: una migrazione che inserisce la regola (come `2026_01_01_000002_seed_promotion_rules.php`) e un test. Nella scena dire che la PR è scritta a mano: è proprio il caso in cui Dispatch non si usa |
 | Dispatch non risponde al commento | Il commento deve contenere solo `@upsun-dispatch implement` (o `review`), senza altro testo; controllare la run nella console di Dispatch |
-| k6 non raggiunge il sito | Verificare credenziali HTTP e `$URL`; in alternativa generare ordini dal browser |
+| k6 non raggiunge il sito | Verificare `$URL` (`upsun url --primary --pipe -e main`); in alternativa generare ordini dal browser |
 | Il calcolo provvigioni resta "queued" | `upsun ssh -e main --app nfw --worker commissions -- php artisan horizon:status`; controllare il nome e la dimensione del worker con `upsun resources:get` |
 | Il backlog non si svuota dopo il ripristino | Controllare che il pannello mostri "broker raggiungibile"; il relay riprova al massimo ogni 30 secondi |
 
