@@ -5,7 +5,9 @@ cosa vede il pubblico, e la frase che la collega alle loro preoccupazioni.
 
 Convenzioni:
 
-- `$URL` è l'URL di produzione: `URL=$(upsun url --primary --pipe -e main)`.
+- I comandi sono scritti per la shell **fish** (3.0 o successiva).
+- `$URL` è l'URL di produzione, senza barra finale:
+  `set URL (upsun url --primary --pipe -e main | string trim -r -c /)`.
 - I comandi si lanciano dalla radice del repository, con il progetto collegato
   (`upsun project:set-remote <PROJECT_ID>`).
 - Tutti i dati sono inventati. L'interruzione del broker è **simulata** e va
@@ -37,7 +39,7 @@ Da fare con calma, non davanti al cliente.
 3. **Dati di volume** (50.000 incaricate, 500.000 ordini), circa 1 minuto:
    `upsun ssh -e main --app nfw -- php artisan aurora:seed-volume --force`
 4. **Dimensioni di partenza** (piccole, per far vedere la differenza dopo):
-   ```bash
+   ```fish
    upsun resources:get -e main          # annotare i nomi esatti di app e worker
    upsun resources:set -e main --size nfw:0.5 --count nfw:1 --size nfw--commissions:0.5
    ```
@@ -98,7 +100,7 @@ backlog.
 
 **Comandi / schermate:**
 
-```bash
+```fish
 tree -L 2 -a -I 'vendor|node_modules' .
 cat .upsun/config.yaml
 cat apps/nfw/.environment
@@ -139,7 +141,7 @@ script di provisioning.
 
 **Comandi:**
 
-```bash
+```fish
 git checkout main && git pull
 # modifica visibile: il titolo della pagina "Nuovo ordine"
 sed -i 's/title="Nuovo ordine"/title="Nuovo ordine · fine ciclo"/' apps/nfw/resources/js/Pages/Ordini/Nuovo.jsx
@@ -211,7 +213,7 @@ carrello con 3 prodotti Viso l'anteprima mostra "20% su 3 o più prodotti Viso"
    fine scena o dopo la scena 4.
 4. **L'ambiente di anteprima:**
 
-   ```bash
+   ```fish
    upsun environment:list                     # compare pr-<numero>
    upsun url -e pr-<numero> --primary
    upsun ssh -e pr-<numero> --app nfw -- php artisan tinker --execute 'echo App\Models\Order::count();'
@@ -260,16 +262,16 @@ ordinano tutte insieme.
 
 **Passo 1, carico sulle dimensioni di partenza:**
 
-```bash
+```fish
 upsun resources:get -e main
-k6 run -e BASE_URL="${URL%/}" -e PEAK_RPS=40 -e HOLD=3m load/k6/peak-evening.js
+k6 run -e BASE_URL=$URL -e PEAK_RPS=40 -e HOLD=3m load/k6/peak-evening.js
 ```
 
 (se `LOAD_TEST_TOKEN` è impostato, aggiungere `-e TOKEN=<token>`)
 
 Mentre gira, mostrare:
 
-```bash
+```fish
 upsun metrics -e main               # CPU e memoria per app e servizio
 upsun log -e main --app nfw access --tail
 ```
@@ -279,7 +281,7 @@ restano allineati.
 
 **Passo 2, ridimensionamento manuale (CLI):**
 
-```bash
+```fish
 upsun resources:set -e main --size nfw:2 --count nfw:3
 ```
 
@@ -319,7 +321,7 @@ prova: 204 s e 110 s invece di 102 s).
 
 **Passo 2, ridimensionare solo il worker delle provvigioni:**
 
-```bash
+```fish
 upsun resources:set -e main --size nfw--commissions:2
 ```
 
@@ -355,8 +357,8 @@ riquadro diventa rosso.
 
 **Passo 2:** generare ordini, a mano da `/ordini/nuovo` o con un piccolo carico:
 
-```bash
-k6 run -e BASE_URL="${URL%/}" -e PEAK_RPS=5 -e RAMP=10s -e HOLD=50s load/k6/peak-evening.js
+```fish
+k6 run -e BASE_URL=$URL -e PEAK_RPS=5 -e RAMP=10s -e HOLD=50s load/k6/peak-evening.js
 ```
 
 **Cosa vede il pubblico:**
@@ -391,7 +393,7 @@ piattaforma.
 
 ## Scena 7 — Operatività quotidiana (10 min)
 
-```bash
+```fish
 # Log
 upsun log -e main --app nfw app --lines 50
 upsun log -e main --app nfw cron                  # esecuzioni del cron provvigioni
@@ -442,7 +444,7 @@ Mostrare anche, nella console, la pagina dell'ambiente: risorse, metriche, attiv
 
 ## Dopo la sessione
 
-```bash
+```fish
 upsun resources:set -e main --size nfw:0.5 --count nfw:1 --size nfw--commissions:0.5
 upsun environment:list            # eliminare eventuali ambienti PR rimasti
 ```

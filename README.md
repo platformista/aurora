@@ -184,12 +184,17 @@ change the result, and a test checks that. Measured locally on the full seed
 Requirements: PHP 8.3+ with `rdkafka`, `redis`, `pdo_mysql` and `pcntl`;
 Composer; Node 24; Docker.
 
-```bash
+```fish
 docker compose up -d                          # MariaDB (3 databases), Valkey, Redpanda
-for app in nfw oms promotions; do
-  (cd apps/$app && composer install && cp .env.example .env && php artisan key:generate && php artisan migrate)
-done
-(cd apps/nfw && npm ci && npm run build && php artisan db:seed && php artisan aurora:kafka-topics)
+# fish shell
+for app in nfw oms promotions
+    pushd apps/$app
+    composer install; and cp .env.example .env; and php artisan key:generate; and php artisan migrate
+    popd
+end
+pushd apps/nfw
+npm ci; and npm run build; and php artisan db:seed; and php artisan aurora:kafka-topics
+popd
 bin/dev.sh                                    # 3 web servers + all workers, logs in local/logs/
 ```
 
@@ -208,17 +213,17 @@ Everything the platform needs is in `.upsun/config.yaml` and the three
 `.environment` files. Ask before creating anything that costs money; the steps
 are:
 
-```bash
+```fish
 upsun project:create --title aurora-demo --set-remote   # choose an EU region
 upsun variable:create --level project --name env:APP_KEY --sensitive true \
-  --visible-build false --value "base64:$(openssl rand -base64 32)"
+  --visible-build false --value "base64:"(openssl rand -base64 32)
 upsun push                 # or: set up the GitHub integration first (below) and push to GitHub
 ```
 
 The first deploy creates the three apps, their workers, MariaDB, Valkey and
 Kafka, runs the migrations and creates the topics. Then:
 
-```bash
+```fish
 upsun resources:set --object-storage oms:524288          # 512 GB, the minimum; see the note below
 upsun ssh --app nfw -- php artisan aurora:seed-volume --force   # 50,000 sellers, 500,000 orders
 upsun resources:get                                       # check names and sizes
@@ -243,7 +248,7 @@ These need a person with admin rights on GitHub and on the Upsun project.
      statuses (read/write), Contents (read/write), Metadata (read), Pull requests
      (read/write), Webhooks (read/write). The user must be a repository admin.
    - Run:
-     ```bash
+     ```fish
      upsun integration:add --type github --repository <owner>/<repo> --token <TOKEN> \
        --build-pull-requests true --pull-requests-clone-parent-data true \
        --fetch-branches true --prune-branches true --resources-init parent
